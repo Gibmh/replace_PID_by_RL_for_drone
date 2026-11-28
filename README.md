@@ -159,21 +159,6 @@ Model Simulink có 3 Scope, mỗi Scope đặt RL và PID chồng lên nhau đ�
 └── paper/                 # bài báo LaTeX (main.tex, refs.bib, main.pdf, build.ps1)
 ```
 
-## Bài báo
-
-Thư mục [paper/](paper/) chứa bài báo khoa học bằng tiếng Việt, gồm 13 trang và 29 tài liệu trích dẫn đã được xác minh. Bài tập trung vào phần học tăng cường:
-- Công thức hóa bài toán thành MDP.
-- PPO và GAE.
-- Thiết kế quan sát, hành động và hàm thưởng.
-- Ngẫu nhiên hóa miền.
-- So sánh hai phiên bản v1 và v2 khi bỏ hoặc thêm các thành phần.
-- So sánh với PID.
-
-Biên dịch lại bài báo bằng lệnh:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File paper\build.ps1
-```
 
 ## Giới hạn
 
