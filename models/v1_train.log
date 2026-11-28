@@ -1,0 +1,69 @@
+[eval] 1.0M  1.8min  score=15.524 ok=False eplen=468.2455 crash=0.369 std=0.162
+   {'takeoff_hover': (0.1, 0.0, 0.0003), 'waypoints': (0.116, 0.0, 0.0007), 'tilt_recovery': (0.089, 0.0, 0.0008), 'wind_gust': (0.096, 0.0, 0.0001), 'robust_random_init': (0.589, 0.06, 0.0009)}
+   -> new best
+[eval] 2.0M  3.5min  score=2.462 ok=True eplen=598.0215 crash=0.0075 std=0.134
+   {'takeoff_hover': (0.032, 0.0, 0.0005), 'waypoints': (0.033, 0.0, 0.0014), 'tilt_recovery': (0.032, 0.0, 0.0013), 'wind_gust': (0.032, 0.0, 0.0002), 'robust_random_init': (0.032, 0.0, 0.0013)}
+   -> new best
+[eval] 3.0M  5.3min  score=1.852 ok=True eplen=600.0 crash=0.0 std=0.120
+   {'takeoff_hover': (0.011, 0.0, 0.0007), 'waypoints': (0.012, 0.0, 0.0018), 'tilt_recovery': (0.011, 0.0, 0.0013), 'wind_gust': (0.011, 0.0, 0.0001), 'robust_random_init': (0.011, 0.0, 0.0013)}
+   -> new best
+[eval] 4.0M  7.1min  score=2.450 ok=True eplen=600.0 crash=0.0 std=0.110
+   {'takeoff_hover': (0.019, 0.0, 0.0052), 'waypoints': (0.02, 0.0, 0.0051), 'tilt_recovery': (0.019, 0.0, 0.0044), 'wind_gust': (0.019, 0.0, 0.0006), 'robust_random_init': (0.019, 0.0, 0.0039)}
+[eval] 5.0M  8.8min  score=1.751 ok=True eplen=599.431 crash=0.001 std=0.102
+   {'takeoff_hover': (0.006, 0.0, 0.0014), 'waypoints': (0.006, 0.0, 0.0027), 'tilt_recovery': (0.006, 0.0, 0.0021), 'wind_gust': (0.006, 0.0, 0.0002), 'robust_random_init': (0.006, 0.0, 0.0019)}
+   -> new best
+[eval] 6.0M  10.5min  score=1.925 ok=True eplen=599.7795 crash=0.0005 std=0.093
+   {'takeoff_hover': (0.013, 0.0, 0.0016), 'waypoints': (0.013, 0.0, 0.003), 'tilt_recovery': (0.013, 0.0, 0.002), 'wind_gust': (0.013, 0.0, 0.0002), 'robust_random_init': (0.013, 0.0, 0.0019)}
+[eval] 7.0M  12.2min  score=1.958 ok=True eplen=598.885 crash=0.002 std=0.090
+   {'takeoff_hover': (0.014, 0.0, 0.0012), 'waypoints': (0.015, 0.0, 0.003), 'tilt_recovery': (0.014, 0.0, 0.0016), 'wind_gust': (0.014, 0.0, 0.0004), 'robust_random_init': (0.014, 0.0, 0.0017)}
+[eval] 8.0M  14.0min  score=1.977 ok=True eplen=600.0 crash=0.0 std=0.086
+   {'takeoff_hover': (0.015, 0.0, 0.0014), 'waypoints': (0.015, 0.0, 0.0028), 'tilt_recovery': (0.015, 0.0, 0.0017), 'wind_gust': (0.015, 0.0, 0.0005), 'robust_random_init': (0.015, 0.0, 0.0018)}
+[eval] 9.0M  15.7min  score=2.030 ok=True eplen=599.727 crash=0.0005 std=0.084
+   {'takeoff_hover': (0.019, 0.0, 0.0012), 'waypoints': (0.019, 0.0, 0.0027), 'tilt_recovery': (0.019, 0.0, 0.0013), 'wind_gust': (0.018, 0.0, 0.0003), 'robust_random_init': (0.019, 0.0, 0.0015)}
+[eval] 10.0M  17.5min  score=1.851 ok=True eplen=599.727 crash=0.0005 std=0.083
+   {'takeoff_hover': (0.012, 0.0, 0.0012), 'waypoints': (0.013, 0.0, 0.0025), 'tilt_recovery': (0.012, 0.0, 0.0014), 'wind_gust': (0.012, 0.0, 0.0003), 'robust_random_init': (0.012, 0.0, 0.0015)}
+[eval] 11.0M  19.2min  score=1.874 ok=True eplen=600.0 crash=0.0 std=0.080
+   {'takeoff_hover': (0.014, 0.0, 0.0011), 'waypoints': (0.015, 0.0, 0.0024), 'tilt_recovery': (0.014, 0.0, 0.0015), 'wind_gust': (0.014, 0.0, 0.0003), 'robust_random_init': (0.014, 0.0, 0.0015)}
+[eval] 12.0M  21.0min  score=1.931 ok=True eplen=600.0 crash=0.0 std=0.077
+   {'takeoff_hover': (0.016, 0.0, 0.0012), 'waypoints': (0.016, 0.0, 0.0026), 'tilt_recovery': (0.016, 0.0, 0.0016), 'wind_gust': (0.016, 0.0, 0.0003), 'robust_random_init': (0.016, 0.0, 0.0016)}
+[eval] 13.0M  22.7min  score=1.840 ok=True eplen=599.5125 crash=0.001 std=0.074
+   {'takeoff_hover': (0.012, 0.0, 0.0014), 'waypoints': (0.012, 0.0, 0.0029), 'tilt_recovery': (0.012, 0.0, 0.0018), 'wind_gust': (0.012, 0.0, 0.0003), 'robust_random_init': (0.012, 0.0, 0.0017)}
+[eval] 14.0M  24.4min  score=1.644 ok=True eplen=599.729 crash=0.0005 std=0.072
+   {'takeoff_hover': (0.004, 0.0, 0.0013), 'waypoints': (0.004, 0.0, 0.0031), 'tilt_recovery': (0.004, 0.0, 0.002), 'wind_gust': (0.004, 0.0, 0.0004), 'robust_random_init': (0.004, 0.0, 0.0019)}
+   -> new best
+[eval] 15.0M  26.2min  score=1.727 ok=True eplen=599.7145 crash=0.0005 std=0.070
+   {'takeoff_hover': (0.008, 0.0, 0.0015), 'waypoints': (0.008, 0.0, 0.0031), 'tilt_recovery': (0.008, 0.0, 0.0017), 'wind_gust': (0.008, 0.0, 0.0002), 'robust_random_init': (0.008, 0.0, 0.0018)}
+[eval] 16.0M  28.0min  score=1.905 ok=True eplen=599.7145 crash=0.0005 std=0.068
+   {'takeoff_hover': (0.015, 0.0, 0.0014), 'waypoints': (0.015, 0.0, 0.0027), 'tilt_recovery': (0.015, 0.0, 0.0016), 'wind_gust': (0.015, 0.0, 0.0002), 'robust_random_init': (0.015, 0.0, 0.0016)}
+[eval] 17.0M  29.7min  score=1.939 ok=True eplen=600.0 crash=0.0 std=0.067
+   {'takeoff_hover': (0.016, 0.0, 0.0015), 'waypoints': (0.016, 0.0, 0.0032), 'tilt_recovery': (0.016, 0.0, 0.0017), 'wind_gust': (0.016, 0.0, 0.0002), 'robust_random_init': (0.016, 0.0, 0.0018)}
+[eval] 18.0M  31.3min  score=1.766 ok=True eplen=599.714 crash=0.0005 std=0.066
+   {'takeoff_hover': (0.009, 0.0, 0.0014), 'waypoints': (0.009, 0.0, 0.003), 'tilt_recovery': (0.009, 0.0, 0.0018), 'wind_gust': (0.009, 0.0, 0.0002), 'robust_random_init': (0.009, 0.0, 0.0018)}
+[eval] 19.0M  33.0min  score=1.629 ok=True eplen=599.4295 crash=0.001 std=0.065
+   {'takeoff_hover': (0.004, 0.0, 0.0012), 'waypoints': (0.004, 0.0, 0.003), 'tilt_recovery': (0.004, 0.0, 0.0017), 'wind_gust': (0.004, 0.0, 0.0002), 'robust_random_init': (0.004, 0.0, 0.0017)}
+   -> new best
+[eval] 20.0M  35.0min  score=1.813 ok=True eplen=600.0 crash=0.0 std=0.063
+   {'takeoff_hover': (0.013, 0.0, 0.0012), 'waypoints': (0.013, 0.0, 0.0025), 'tilt_recovery': (0.013, 0.0, 0.0016), 'wind_gust': (0.013, 0.0, 0.0002), 'robust_random_init': (0.013, 0.0, 0.0016)}
+[eval] 21.0M  37.3min  score=1.717 ok=True eplen=599.7135 crash=0.0005 std=0.063
+   {'takeoff_hover': (0.009, 0.0, 0.0011), 'waypoints': (0.009, 0.0, 0.0027), 'tilt_recovery': (0.009, 0.0, 0.0016), 'wind_gust': (0.009, 0.0, 0.0002), 'robust_random_init': (0.009, 0.0, 0.0017)}
+[eval] 22.0M  39.8min  score=1.851 ok=True eplen=599.4285 crash=0.001 std=0.062
+   {'takeoff_hover': (0.014, 0.0, 0.0014), 'waypoints': (0.014, 0.0, 0.003), 'tilt_recovery': (0.014, 0.0, 0.0017), 'wind_gust': (0.014, 0.0, 0.0004), 'robust_random_init': (0.014, 0.0, 0.0018)}
+[eval] 23.0M  42.3min  score=1.765 ok=True eplen=600.0 crash=0.0 std=0.061
+   {'takeoff_hover': (0.01, 0.0, 0.0013), 'waypoints': (0.01, 0.0, 0.0029), 'tilt_recovery': (0.01, 0.0, 0.0017), 'wind_gust': (0.01, 0.0, 0.0003), 'robust_random_init': (0.01, 0.0, 0.0018)}
+[eval] 24.0M  44.8min  score=1.691 ok=True eplen=599.7225 crash=0.0005 std=0.060
+   {'takeoff_hover': (0.007, 0.0, 0.0013), 'waypoints': (0.006, 0.0, 0.0029), 'tilt_recovery': (0.007, 0.0, 0.002), 'wind_gust': (0.007, 0.0, 0.0003), 'robust_random_init': (0.007, 0.0, 0.002)}
+[eval] 25.0M  47.3min  score=1.769 ok=True eplen=599.7145 crash=0.0005 std=0.059
+   {'takeoff_hover': (0.008, 0.0, 0.0015), 'waypoints': (0.009, 0.0, 0.0029), 'tilt_recovery': (0.008, 0.0, 0.0021), 'wind_gust': (0.008, 0.0, 0.0003), 'robust_random_init': (0.008, 0.0, 0.002)}
+[eval] 26.0M  49.8min  score=1.912 ok=True eplen=600.0 crash=0.0 std=0.059
+   {'takeoff_hover': (0.014, 0.0, 0.0016), 'waypoints': (0.014, 0.0, 0.0032), 'tilt_recovery': (0.014, 0.0, 0.0021), 'wind_gust': (0.014, 0.0, 0.0004), 'robust_random_init': (0.014, 0.0, 0.002)}
+[eval] 27.0M  52.0min  score=1.871 ok=True eplen=600.0 crash=0.0 std=0.058
+   {'takeoff_hover': (0.012, 0.0, 0.0014), 'waypoints': (0.012, 0.0, 0.0028), 'tilt_recovery': (0.012, 0.0, 0.002), 'wind_gust': (0.012, 0.0, 0.0003), 'robust_random_init': (0.012, 0.0, 0.0018)}
+[eval] 28.0M  54.2min  score=1.939 ok=True eplen=600.0 crash=0.0 std=0.058
+   {'takeoff_hover': (0.016, 0.0, 0.0013), 'waypoints': (0.016, 0.0, 0.0027), 'tilt_recovery': (0.016, 0.0, 0.0019), 'wind_gust': (0.016, 0.0, 0.0002), 'robust_random_init': (0.016, 0.0, 0.0017)}
+[eval] 29.0M  56.4min  score=1.731 ok=True eplen=600.0 crash=0.0 std=0.058
+   {'takeoff_hover': (0.008, 0.0, 0.0013), 'waypoints': (0.008, 0.0, 0.0027), 'tilt_recovery': (0.008, 0.0, 0.0019), 'wind_gust': (0.008, 0.0, 0.0002), 'robust_random_init': (0.008, 0.0, 0.0017)}
+[eval] 30.0M  58.4min  score=1.782 ok=True eplen=600.0 crash=0.0 std=0.058
+   {'takeoff_hover': (0.011, 0.0, 0.0013), 'waypoints': (0.01, 0.0, 0.0026), 'tilt_recovery': (0.011, 0.0, 0.0018), 'wind_gust': (0.011, 0.0, 0.0002), 'robust_random_init': (0.011, 0.0, 0.0016)}
+[eval] 30.0M  58.6min  score=1.780 ok=True eplen=600.0 crash=0.0 std=0.058
+   {'takeoff_hover': (0.01, 0.0, 0.0013), 'waypoints': (0.01, 0.0, 0.0026), 'tilt_recovery': (0.01, 0.0, 0.0018), 'wind_gust': (0.01, 0.0, 0.0002), 'robust_random_init': (0.01, 0.0, 0.0016)}
+done in 58.6 min

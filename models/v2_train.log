@@ -1,0 +1,70 @@
+[eval] 1.0M  2.3min  score=44.021 ok=False eplen=412.6985 crash=0.4265 std=0.161
+   {'takeoff_hover': (1.247, 0.0, 0.0002), 'waypoints': (0.52, 0.0, 0.0005), 'tilt_recovery': (0.748, 0.0, 0.0007), 'wind_gust': (0.407, 0.0, 0.0002), 'model_mismatch': (1.028, 0.0, 0.0001), 'robust_random_init': (0.868, 0.0, 0.0007)}
+   -> new best
+[eval] 2.0M  4.9min  score=7.522 ok=False eplen=599.2495 crash=0.0035 std=0.132
+   {'takeoff_hover': (0.067, 0.0, 0.0004), 'waypoints': (0.042, 0.0, 0.0011), 'tilt_recovery': (0.086, 0.0, 0.0009), 'wind_gust': (0.153, 0.0, 0.0001), 'model_mismatch': (0.175, 0.0, 0.0001), 'robust_random_init': (0.078, 0.0, 0.0009)}
+   -> new best
+[eval] 3.0M  7.5min  score=6.706 ok=False eplen=600.0 crash=0.0 std=0.120
+   {'takeoff_hover': (0.025, 0.0, 0.0006), 'waypoints': (0.034, 0.0, 0.0018), 'tilt_recovery': (0.037, 0.0, 0.0012), 'wind_gust': (0.051, 0.0, 0.0002), 'model_mismatch': (0.024, 0.0, 0.0001), 'robust_random_init': (0.034, 0.0, 0.0013)}
+   -> new best
+[eval] 4.0M  10.0min  score=5.575 ok=False eplen=600.0 crash=0.0 std=0.111
+   {'takeoff_hover': (0.01, 0.0, 0.001), 'waypoints': (0.03, 0.0, 0.0026), 'tilt_recovery': (0.018, 0.0, 0.0013), 'wind_gust': (0.037, 0.0, 0.0002), 'model_mismatch': (0.025, 0.0, 0.0001), 'robust_random_init': (0.023, 0.0, 0.0015)}
+   -> new best
+[eval] 5.0M  12.6min  score=3.000 ok=True eplen=600.0 crash=0.0 std=0.103
+   {'takeoff_hover': (0.007, 0.0, 0.0009), 'waypoints': (0.016, 0.0, 0.0027), 'tilt_recovery': (0.003, 0.0, 0.0013), 'wind_gust': (0.016, 0.0, 0.0002), 'model_mismatch': (0.029, 0.0, 0.0001), 'robust_random_init': (0.009, 0.0, 0.0014)}
+   -> new best
+[eval] 6.0M  15.1min  score=3.595 ok=False eplen=599.734 crash=0.0005 std=0.097
+   {'takeoff_hover': (0.009, 0.0, 0.0009), 'waypoints': (0.029, 0.0, 0.0025), 'tilt_recovery': (0.017, 0.0, 0.0015), 'wind_gust': (0.027, 0.0, 0.0002), 'model_mismatch': (0.047, 0.0, 0.0002), 'robust_random_init': (0.021, 0.0, 0.0016)}
+[eval] 7.0M  17.3min  score=2.805 ok=True eplen=599.717 crash=0.0005 std=0.093
+   {'takeoff_hover': (0.009, 0.0, 0.0012), 'waypoints': (0.025, 0.0, 0.0027), 'tilt_recovery': (0.005, 0.0, 0.0018), 'wind_gust': (0.021, 0.0, 0.0002), 'model_mismatch': (0.021, 0.0, 0.0001), 'robust_random_init': (0.011, 0.0, 0.0017)}
+   -> new best
+[eval] 8.0M  19.5min  score=3.226 ok=True eplen=599.717 crash=0.0005 std=0.087
+   {'takeoff_hover': (0.006, 0.0, 0.0014), 'waypoints': (0.028, 0.0, 0.0028), 'tilt_recovery': (0.009, 0.0, 0.0015), 'wind_gust': (0.025, 0.0, 0.0002), 'model_mismatch': (0.008, 0.0, 0.0001), 'robust_random_init': (0.013, 0.0, 0.0016)}
+[eval] 9.0M  21.7min  score=3.426 ok=True eplen=600.0 crash=0.0 std=0.084
+   {'takeoff_hover': (0.009, 0.0, 0.0014), 'waypoints': (0.023, 0.0, 0.0029), 'tilt_recovery': (0.016, 0.0, 0.0018), 'wind_gust': (0.023, 0.0, 0.0003), 'model_mismatch': (0.017, 0.0, 0.0001), 'robust_random_init': (0.017, 0.0, 0.0019)}
+[eval] 10.0M  23.8min  score=2.842 ok=True eplen=599.434 crash=0.001 std=0.080
+   {'takeoff_hover': (0.008, 0.0, 0.0016), 'waypoints': (0.022, 0.0, 0.0029), 'tilt_recovery': (0.013, 0.0, 0.0019), 'wind_gust': (0.019, 0.0, 0.0003), 'model_mismatch': (0.025, 0.0, 0.0002), 'robust_random_init': (0.016, 0.0, 0.0019)}
+[eval] 11.0M  25.3min  score=4.301 ok=True eplen=599.7145 crash=0.0005 std=0.079
+   {'takeoff_hover': (0.007, 0.0, 0.0028), 'waypoints': (0.018, 0.0, 0.0039), 'tilt_recovery': (0.015, 0.0, 0.0026), 'wind_gust': (0.019, 0.0, 0.001), 'model_mismatch': (0.019, 0.0, 0.0009), 'robust_random_init': (0.013, 0.0, 0.0026)}
+[eval] 12.0M  26.8min  score=2.940 ok=True eplen=600.0 crash=0.0 std=0.077
+   {'takeoff_hover': (0.009, 0.0, 0.0021), 'waypoints': (0.019, 0.0, 0.0032), 'tilt_recovery': (0.011, 0.0, 0.0022), 'wind_gust': (0.017, 0.0, 0.0004), 'model_mismatch': (0.035, 0.0, 0.0004), 'robust_random_init': (0.015, 0.0, 0.0022)}
+[eval] 13.0M  28.3min  score=4.713 ok=False eplen=600.0 crash=0.0 std=0.075
+   {'takeoff_hover': (0.01, 0.0, 0.0105), 'waypoints': (0.019, 0.0, 0.0058), 'tilt_recovery': (0.029, 0.0, 0.0101), 'wind_gust': (0.038, 0.0, 0.0067), 'model_mismatch': (0.046, 0.0, 0.0044), 'robust_random_init': (0.023, 0.0, 0.0077)}
+[eval] 14.0M  29.7min  score=3.102 ok=True eplen=599.498 crash=0.001 std=0.074
+   {'takeoff_hover': (0.015, 0.0, 0.0018), 'waypoints': (0.025, 0.0, 0.0029), 'tilt_recovery': (0.013, 0.0, 0.0019), 'wind_gust': (0.017, 0.0, 0.0005), 'model_mismatch': (0.037, 0.0, 0.0005), 'robust_random_init': (0.015, 0.0, 0.0021)}
+[eval] 15.0M  31.2min  score=3.285 ok=True eplen=599.1685 crash=0.0015 std=0.073
+   {'takeoff_hover': (0.006, 0.0, 0.0019), 'waypoints': (0.022, 0.0, 0.0028), 'tilt_recovery': (0.008, 0.0, 0.0018), 'wind_gust': (0.015, 0.0, 0.0003), 'model_mismatch': (0.019, 0.0, 0.0005), 'robust_random_init': (0.012, 0.0, 0.0018)}
+[eval] 16.0M  32.7min  score=3.342 ok=True eplen=600.0 crash=0.0 std=0.072
+   {'takeoff_hover': (0.005, 0.0, 0.0021), 'waypoints': (0.013, 0.0, 0.0031), 'tilt_recovery': (0.011, 0.0, 0.0019), 'wind_gust': (0.017, 0.0, 0.0005), 'model_mismatch': (0.024, 0.0, 0.001), 'robust_random_init': (0.008, 0.0, 0.0021)}
+[eval] 17.0M  34.1min  score=2.878 ok=True eplen=600.0 crash=0.0 std=0.071
+   {'takeoff_hover': (0.009, 0.0, 0.0019), 'waypoints': (0.017, 0.0, 0.003), 'tilt_recovery': (0.003, 0.0, 0.0018), 'wind_gust': (0.005, 0.0, 0.0002), 'model_mismatch': (0.021, 0.0, 0.0003), 'robust_random_init': (0.019, 0.0, 0.0019)}
+[eval] 18.0M  35.6min  score=3.139 ok=True eplen=599.4305 crash=0.001 std=0.069
+   {'takeoff_hover': (0.009, 0.0, 0.0017), 'waypoints': (0.017, 0.0, 0.0033), 'tilt_recovery': (0.01, 0.0, 0.0026), 'wind_gust': (0.009, 0.0, 0.0005), 'model_mismatch': (0.011, 0.0, 0.0004), 'robust_random_init': (0.008, 0.0, 0.0024)}
+[eval] 19.0M  37.0min  score=2.746 ok=True eplen=599.717 crash=0.0005 std=0.069
+   {'takeoff_hover': (0.002, 0.0, 0.0015), 'waypoints': (0.009, 0.0, 0.0027), 'tilt_recovery': (0.004, 0.0, 0.002), 'wind_gust': (0.006, 0.0, 0.0003), 'model_mismatch': (0.018, 0.0, 0.0002), 'robust_random_init': (0.007, 0.0, 0.002)}
+   -> new best
+[eval] 20.0M  38.5min  score=3.204 ok=True eplen=600.0 crash=0.0 std=0.067
+   {'takeoff_hover': (0.008, 0.0, 0.0032), 'waypoints': (0.021, 0.0, 0.0038), 'tilt_recovery': (0.01, 0.0, 0.004), 'wind_gust': (0.009, 0.0, 0.0008), 'model_mismatch': (0.025, 0.0, 0.0006), 'robust_random_init': (0.015, 0.0, 0.0025)}
+[eval] 21.0M  39.9min  score=3.658 ok=True eplen=600.0 crash=0.0 std=0.067
+   {'takeoff_hover': (0.017, 0.0, 0.002), 'waypoints': (0.019, 0.0, 0.0032), 'tilt_recovery': (0.02, 0.0, 0.0023), 'wind_gust': (0.016, 0.0, 0.0006), 'model_mismatch': (0.035, 0.0, 0.0004), 'robust_random_init': (0.023, 0.0, 0.002)}
+[eval] 22.0M  41.4min  score=4.174 ok=False eplen=600.0 crash=0.0 std=0.067
+   {'takeoff_hover': (0.009, 0.0, 0.0127), 'waypoints': (0.017, 0.0, 0.0072), 'tilt_recovery': (0.011, 0.0, 0.0089), 'wind_gust': (0.009, 0.0, 0.0031), 'model_mismatch': (0.021, 0.0, 0.0089), 'robust_random_init': (0.016, 0.0, 0.0072)}
+[eval] 23.0M  42.8min  score=3.463 ok=False eplen=600.0 crash=0.0 std=0.066
+   {'takeoff_hover': (0.002, 0.0, 0.0026), 'waypoints': (0.017, 0.0, 0.0039), 'tilt_recovery': (0.007, 0.0, 0.0025), 'wind_gust': (0.007, 0.0, 0.0009), 'model_mismatch': (0.009, 0.0, 0.0009), 'robust_random_init': (0.009, 0.0, 0.0025)}
+[eval] 24.0M  44.3min  score=3.373 ok=True eplen=600.0 crash=0.0 std=0.065
+   {'takeoff_hover': (0.009, 0.0, 0.0018), 'waypoints': (0.015, 0.0, 0.0032), 'tilt_recovery': (0.008, 0.0, 0.0018), 'wind_gust': (0.008, 0.0, 0.0003), 'model_mismatch': (0.017, 0.0, 0.0003), 'robust_random_init': (0.016, 0.0, 0.0019)}
+[eval] 25.0M  45.7min  score=3.381 ok=True eplen=600.0 crash=0.0 std=0.065
+   {'takeoff_hover': (0.006, 0.0, 0.0016), 'waypoints': (0.013, 0.0, 0.0034), 'tilt_recovery': (0.006, 0.0, 0.002), 'wind_gust': (0.006, 0.0, 0.0003), 'model_mismatch': (0.022, 0.0, 0.0002), 'robust_random_init': (0.009, 0.0, 0.0021)}
+[eval] 26.0M  47.2min  score=3.277 ok=True eplen=600.0 crash=0.0 std=0.064
+   {'takeoff_hover': (0.011, 0.0, 0.0015), 'waypoints': (0.016, 0.0, 0.003), 'tilt_recovery': (0.012, 0.0, 0.0019), 'wind_gust': (0.013, 0.0, 0.0003), 'model_mismatch': (0.03, 0.0, 0.0002), 'robust_random_init': (0.012, 0.0, 0.0019)}
+[eval] 27.0M  48.6min  score=3.216 ok=True eplen=600.0 crash=0.0 std=0.064
+   {'takeoff_hover': (0.01, 0.0, 0.0014), 'waypoints': (0.015, 0.0, 0.0029), 'tilt_recovery': (0.018, 0.0, 0.0019), 'wind_gust': (0.016, 0.0, 0.0004), 'model_mismatch': (0.021, 0.0, 0.0002), 'robust_random_init': (0.014, 0.0, 0.0019)}
+[eval] 28.0M  50.1min  score=3.005 ok=True eplen=600.0 crash=0.0 std=0.064
+   {'takeoff_hover': (0.005, 0.0, 0.0014), 'waypoints': (0.01, 0.0, 0.003), 'tilt_recovery': (0.015, 0.0, 0.0019), 'wind_gust': (0.014, 0.0, 0.0004), 'model_mismatch': (0.025, 0.0, 0.0002), 'robust_random_init': (0.01, 0.0, 0.0019)}
+[eval] 29.0M  51.5min  score=3.304 ok=True eplen=600.0 crash=0.0 std=0.063
+   {'takeoff_hover': (0.009, 0.0, 0.0015), 'waypoints': (0.012, 0.0, 0.003), 'tilt_recovery': (0.021, 0.0, 0.0019), 'wind_gust': (0.018, 0.0, 0.0004), 'model_mismatch': (0.03, 0.0, 0.0002), 'robust_random_init': (0.016, 0.0, 0.002)}
+[eval] 30.0M  53.0min  score=3.617 ok=True eplen=600.0 crash=0.0 std=0.063
+   {'takeoff_hover': (0.007, 0.0, 0.0016), 'waypoints': (0.011, 0.0, 0.0032), 'tilt_recovery': (0.016, 0.0, 0.0019), 'wind_gust': (0.014, 0.0, 0.0003), 'model_mismatch': (0.018, 0.0, 0.0002), 'robust_random_init': (0.011, 0.0, 0.002)}
+[eval] 30.0M  53.1min  score=3.610 ok=True eplen=600.0 crash=0.0 std=0.063
+   {'takeoff_hover': (0.007, 0.0, 0.0016), 'waypoints': (0.011, 0.0, 0.0032), 'tilt_recovery': (0.016, 0.0, 0.0019), 'wind_gust': (0.014, 0.0, 0.0003), 'model_mismatch': (0.018, 0.0, 0.0002), 'robust_random_init': (0.011, 0.0, 0.002)}
+done in 53.1 min

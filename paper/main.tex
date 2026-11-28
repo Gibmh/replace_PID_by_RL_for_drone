@@ -1,0 +1,460 @@
+% =====================================================================
+%  Học tăng cường sâu điều khiển trực tiếp 4 động cơ quadcopter
+%  Biên dịch:  pdflatex main -> bibtex main -> pdflatex main -> pdflatex main
+%  (hoặc: latexmk -pdf main.tex). Đã thiết kế cho TeX Live / MiKTeX / Overleaf.
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb,amsfonts,bm}
+\usepackage{graphicx}
+\usepackage{booktabs,multirow,array,tabularx}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+\captionsetup{font=small,labelfont=bf}
+\floatname{algorithm}{Thuật toán}
+\renewcommand{\algorithmicrequire}{\textbf{Đầu vào:}}
+\renewcommand{\algorithmicensure}{\textbf{Đầu ra:}}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\vect}[1]{\bm{#1}}
+\newcommand{\clipop}{\operatorname{clip}}
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+
+\title{\textbf{Học tăng cường sâu điều khiển trực tiếp bốn động cơ quadcopter:\\
+thiết kế môi trường, hàm thưởng, độ bền và so sánh với PID cascade}}
+\author{Báo cáo kỹ thuật --- dự án \texttt{D:\textbackslash RL}}
+\date{28/11/2026}
+
+\begin{document}
+\maketitle
+
+% =====================================================================
+\begin{abstract}
+Bài báo trình bày một bộ điều khiển học tăng cường sâu (deep reinforcement learning, DRL) cho quadcopter cấu hình X, trong đó mạng chính sách ánh xạ trực tiếp trạng thái và sai số vị trí sang \emph{bốn lệnh động cơ}, thay thế toàn bộ chuỗi PID cascade (vị trí $\to$ góc $\to$ tốc độ góc $\to$ bộ trộn). Chính sách được huấn luyện bằng Proximal Policy Optimization (PPO)~\cite{schulman2017ppo} với ước lượng lợi thế tổng quát GAE~\cite{schulman2016gae} trên một mô phỏng 6 bậc tự do được vector hóa (64 thiết bị song song, $\approx 9{,}4\cdot10^3$ bước/s trên CPU). Chúng tôi phân tích chi tiết thiết kế không gian quan sát (28 chiều, gồm ma trận quay và tích phân sai số vị trí), không gian hành động quanh điểm treo, hàm thưởng có định hình với số hạng sống sót, phạt độ mượt và phạt lật, cũng như ngẫu nhiên hóa động lực học~\cite{tobin2017dr,peng2018dynrand}. Một nghiên cứu cắt bỏ (ablation) giữa hai phiên bản cho thấy việc bổ sung tích phân sai số vào quan sát cùng ngẫu nhiên hóa mạnh hơn làm giảm sai số xác lập khi mô hình sai lệch (+10\,\% khối lượng và gió đều) từ $0{,}040$\,m xuống $0{,}018$\,m. Trên sáu bài kiểm tra, chính sách cuối không lật lần nào (kể cả 64 lần khởi tạo ngẫu nhiên với góc nghiêng ban đầu tới khoảng $45^\circ$), xác lập nhanh hơn PID đã tối ưu bằng Nelder--Mead $16$--$32\,\%$, có RMSE vị trí thấp hơn ở 5/6 bài và sai số khi mô hình sai lệch chỉ bằng $43\,\%$ của PID; đổi lại độ chính xác tĩnh kém PID vài milimét. Chính sách được xuất sang MATLAB/Simulink và tái lập quỹ đạo Python với sai lệch $<3\cdot10^{-8}$\,m.
+\end{abstract}
+
+\noindent\textbf{Từ khóa:} học tăng cường sâu, PPO, GAE, quadcopter, điều khiển động cơ trực tiếp, định hình hàm thưởng, ngẫu nhiên hóa miền, sim-to-real.
+
+% =====================================================================
+\section{Giới thiệu}
+\label{sec:intro}
+
+Điều khiển quadcopter truyền thống dựa trên các vòng PID lồng nhau được thiết kế quanh mô hình tuyến tính hóa tại điểm treo~\cite{mahony2012multirotor}. Cấu trúc này dễ hiểu và được dùng rộng rãi, nhưng (i) cần chỉnh nhiều độ lợi liên quan chặt chẽ với nhau, (ii) các bộ giới hạn góc nghiêng và bão hòa động cơ làm hiệu năng suy giảm khi thao tác lớn, và (iii) khả năng chống sai lệch mô hình phụ thuộc vào khâu tích phân được chỉnh thủ công.
+
+Học tăng cường (reinforcement learning, RL)~\cite{sutton2018rl} cho phép tối ưu trực tiếp một chính sách phi tuyến theo một chỉ tiêu dài hạn mà không cần tuyến tính hóa. Kể từ DQN~\cite{mnih2015dqn} và các thuật toán actor--critic cho không gian liên tục như DDPG~\cite{lillicrap2016ddpg}, TRPO~\cite{schulman2015trpo}, PPO~\cite{schulman2017ppo} và SAC~\cite{haarnoja2018sac}, DRL đã được áp dụng thành công cho quadrotor: Hwangbo và cộng sự~\cite{hwangbo2017quadrotor} huấn luyện mạng ánh xạ trạng thái sang lực đẩy rotor và bay thật; Koch và cộng sự~\cite{koch2019attitude} so sánh PPO, TRPO, DDPG cho điều khiển tư thế và chỉ ra PPO vượt PID trong mô phỏng; Molchanov và cộng sự~\cite{molchanov2019sim2multireal} cho thấy một chính sách cấp thấp duy nhất, huấn luyện với ngẫu nhiên hóa động lực học, có thể chuyển sang nhiều quadrotor thật khác nhau; Panerati và cộng sự~\cite{panerati2021gympybullet} cung cấp môi trường chuẩn hóa; gần đây DRL đạt trình độ vô địch trong đua drone~\cite{kaufmann2023champion} và vượt điều khiển tối ưu ở giới hạn hiệu năng~\cite{song2023reaching}.
+
+Bài báo này tập trung vào \emph{phần học tăng cường}: cách đặt bài toán thành quá trình quyết định Markov (MDP), các lựa chọn thiết kế quan sát/hành động/hàm thưởng, chi tiết huấn luyện PPO, quy trình tự đánh giá và chọn checkpoint, cùng phân tích các thất bại gặp phải. Đóng góp chính gồm:
+\begin{enumerate}
+  \item Một công thức MDP điều khiển \emph{trực tiếp bốn động cơ} (không có bộ trộn hay vòng trong) với quan sát hai độ phân giải sai số và tích phân sai số có điều kiện, giúp chính sách vô hướng (feed-forward) vẫn triệt tiêu được nhiễu hằng.
+  \item Phân tích định lượng hiện tượng ``kết thúc sớm có lợi'' khi phần thưởng mỗi bước âm, và cách khắc phục bằng số hạng sống sót có biên được chọn theo chân trời hiệu dụng $1/(1-\gamma)$.
+  \item Nghiên cứu cắt bỏ hai phiên bản (v1, v2) về bộ nhớ tích phân, trọng số yaw và mức ngẫu nhiên hóa, cùng phân tích tính không đơn điệu của chất lượng theo số bước huấn luyện.
+  \item So sánh đầy đủ với PID cascade được tối ưu tự động, trên cùng mô phỏng, cùng kịch bản và cùng thước đo; kiểm chứng chéo Python--MATLAB--Simulink.
+\end{enumerate}
+
+% =====================================================================
+\section{Cơ sở học tăng cường}
+\label{sec:background}
+
+\subsection{Quá trình quyết định Markov}
+Bài toán được mô hình hóa thành MDP $\mathcal{M}=(\mathcal{S},\mathcal{A},P,r,\rho_0,\gamma)$ với không gian trạng thái $\mathcal{S}$, hành động liên tục $\mathcal{A}\subset\R^4$, xác suất chuyển $P(s'\mid s,a)$, phần thưởng $r(s,a,s')$, phân bố trạng thái đầu $\rho_0$ và hệ số chiết khấu $\gamma\in[0,1)$~\cite{sutton2018rl}. Chính sách ngẫu nhiên $\pi_\theta(a\mid s)$ được tối ưu để cực đại hóa lợi nhuận kỳ vọng
+\begin{equation}
+  J(\theta) = \E_{\tau\sim\pi_\theta}\Big[\sum_{t=0}^{T-1}\gamma^t r_t\Big].
+  \label{eq:objective}
+\end{equation}
+Hàm giá trị $V^\pi(s)=\E[\sum_k\gamma^k r_{t+k}\mid s_t=s]$, hàm $Q^\pi(s,a)$ và hàm lợi thế $A^\pi(s,a)=Q^\pi(s,a)-V^\pi(s)$ được định nghĩa như thường lệ. Ở tần số điều khiển $100$\,Hz với $\gamma=0{,}99$, chân trời hiệu dụng là $1/(1-\gamma)=100$ bước $\approx 1$\,s, cùng bậc với thời gian xác lập mong muốn; đây là cơ sở chọn $\gamma$.
+
+\subsection{Gradient chính sách và GAE}
+Định lý gradient chính sách~\cite{williams1992reinforce,sutton2000pg} cho
+\begin{equation}
+  \nabla_\theta J(\theta)=\E\big[\nabla_\theta\log\pi_\theta(a_t\mid s_t)\,\hat A_t\big].
+\end{equation}
+Lợi thế được ước lượng bằng GAE~\cite{schulman2016gae}, cân bằng độ lệch--phương sai qua tham số $\lambda$:
+\begin{equation}
+  \delta_t = r_t+\gamma V_\phi(s_{t+1})(1-d_t)-V_\phi(s_t),\qquad
+  \hat A_t=\sum_{l=0}^{\infty}(\gamma\lambda)^l\,\delta_{t+l}.
+  \label{eq:gae}
+\end{equation}
+Trong đó $d_t=1$ chỉ khi episode kết thúc \emph{thật} (lật/văng). Khi episode bị cắt do giới hạn thời gian, chúng tôi bootstrap bằng $V_\phi$ của quan sát cuối, đúng theo phân tích của Pardo và cộng sự~\cite{pardo2018timelimits}; nếu không, tác tử sẽ ``thấy'' cuối episode như trạng thái hút và học sai giá trị gần mốc thời gian.
+
+\subsection{Proximal Policy Optimization}
+PPO~\cite{schulman2017ppo} xấp xỉ ràng buộc vùng tin cậy của TRPO~\cite{schulman2015trpo} bằng mục tiêu cắt xén. Với tỉ số xác suất $\rho_t(\theta)=\pi_\theta(a_t\mid s_t)/\pi_{\theta_\text{old}}(a_t\mid s_t)$:
+\begin{equation}
+  L^{\text{CLIP}}(\theta)=\E_t\Big[\min\big(\rho_t(\theta)\hat A_t,\;\clipop(\rho_t(\theta),1-\epsilon,1+\epsilon)\hat A_t\big)\Big].
+  \label{eq:ppo}
+\end{equation}
+Hàm mất mát tổng (tối thiểu hóa) là
+\begin{equation}
+  \mathcal{L}(\theta,\phi)=-L^{\text{CLIP}}(\theta)+c_v\,\E_t\big[(V_\phi(s_t)-\hat R_t)^2\big]-c_e\,\E_t\big[\mathcal{H}(\pi_\theta(\cdot\mid s_t))\big],
+\end{equation}
+với $\hat R_t=\hat A_t+V_{\phi_\text{old}}(s_t)$. Chính sách là Gauss đường chéo $\pi_\theta(a\mid s)=\mathcal{N}(\mu_\theta(s),\operatorname{diag}(\sigma^2))$ với $\log\sigma$ là tham số độc lập trạng thái; khi triển khai ta dùng hành động tất định $a=\mu_\theta(s)$.
+
+\paragraph{Lý do chọn PPO.} (i) Mô phỏng rẻ và vector hóa được nên ưu điểm hiệu quả mẫu của các phương pháp off-policy (SAC~\cite{haarnoja2018sac}, DDPG~\cite{lillicrap2016ddpg}) ít quan trọng hơn tính ổn định và khả năng song song hóa của PPO; (ii) PPO đã được kiểm chứng cho điều khiển quadrotor cấp thấp~\cite{koch2019attitude,molchanov2019sim2multireal}; (iii) các chi tiết triển khai ảnh hưởng mạnh đến kết quả của PPO~\cite{engstrom2020implementation,andrychowicz2021matters,henderson2018matters}, nên chúng tôi dùng bản triển khai đã được kiểm định Stable-Baselines3~\cite{raffin2021sb3} trên PyTorch~\cite{paszke2019pytorch} với giao diện Gymnasium~\cite{towers2024gymnasium}.
+
+% =====================================================================
+\section{Mô hình quadcopter (môi trường)}
+\label{sec:model}
+
+Môi trường là mô hình thân cứng 6 bậc tự do~\cite{mahony2012multirotor}, hệ quy chiếu thế giới ENU, thân FLU, trạng thái 17 chiều $x=[\vect p,\vect v,\vect q,\vect\omega,\vect T]$:
+\begin{align}
+  \dot{\vect p}&=\vect v, &
+  m\dot{\vect v}&=R(\vect q)\,[0,0,\textstyle\sum_i T_i]^\top-mg\,\vect e_3-D\vect v+\vect f_w,\\
+  \dot{\vect q}&=\tfrac12\,\vect q\otimes[0,\vect\omega], &
+  J\dot{\vect\omega}&=\vect\tau-\vect\omega\times J\vect\omega,\qquad
+  \begin{bmatrix}F\\ \vect\tau\end{bmatrix}=M\,\vect T,\\
+  \dot T_i&=\big(u_iT_{\max}-T_i\big)/\tau_m, & u_i&\in[0,1],\ i=1..4,
+\end{align}
+trong đó $M$ là ma trận trộn cấu hình X (tay đòn $L/\sqrt2$, hệ số mô-men $c_\tau$), $\vect f_w$ là lực gió ngoài và $D$ là ma trận cản tuyến tính. Tham số danh định (khung cỡ F450): $m=1$\,kg, $L=0{,}225$\,m, $J=\operatorname{diag}(0{,}0082;0{,}0082;0{,}0149)$\,kg\,m$^2$, $T_{\max}=6$\,N/động cơ (tỉ số lực đẩy/trọng lượng $2{,}45$), $c_\tau=0{,}016$\,m, $\tau_m=20$\,ms. Tích phân RK4 ở $200$\,Hz, chính sách chạy ở $100$\,Hz (giữ hành động 2 bước vật lý), có sàn cứng tại $z=0$ để mô phỏng cất cánh. Môi trường được viết bằng NumPy dạng lô ($N=64$ phương tiện cập nhật đồng thời), cài đặt trực tiếp giao diện \texttt{VecEnv} để tránh chi phí đa tiến trình.
+
+% =====================================================================
+\section{Thiết kế bài toán học tăng cường}
+\label{sec:rl-design}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw,rounded corners,align=center,minimum height=1.0cm,inner sep=4pt,font=\small},
+  arr/.style={-{Stealth[length=2.5mm]},thick}]
+  \node[box,fill=orange!15,minimum width=3.2cm] (pi) {Chính sách $\mu_\theta$\\ MLP $28\!\to\!128\!\to\!128\!\to\!4$, tanh};
+  \node[box,fill=gray!10,right=0.9cm of pi,minimum width=2.6cm] (map) {$u=\clipop(u_h+0{,}6\,a,\,0,\,1)$};
+  \node[box,fill=blue!10,right=0.9cm of map,minimum width=2.8cm] (plant) {Quadcopter 6-DOF\\ RK4 200\,Hz, trễ động cơ};
+  \node[box,fill=green!10,below=1.2cm of map,minimum width=5.0cm] (obs) {Bộ tạo quan sát $o_t\in\R^{28}$\\ $e^{\text{thô}},e^{\text{tinh}},v,R,\omega,a_{t-1},\textstyle\int e$};
+  \node[box,fill=red!8,below=1.2cm of plant,xshift=1.6cm,minimum width=2.8cm] (rew) {Hàm thưởng $r_t$\\ + điều kiện kết thúc};
+  \node[box,fill=gray!10,below=0.6cm of obs,minimum width=2.0cm] (ref) {Điểm đặt $p^\star(t)$};
+  \draw[arr] (pi) -- node[above,font=\small]{$a_t$} (map);
+  \draw[arr] (map) -- node[above,font=\small]{$u_t$} (plant);
+  \draw[arr] (rew.north |- plant.south) -- (rew.north);
+  \draw[arr] ($(plant.south)+(-0.9,0)$) |- node[pos=0.25,left,font=\small]{$x_{t+1}$} (obs.east);
+  \draw[arr] (ref) -- (obs);
+  \draw[arr] (obs.west) -| node[pos=0.75,right,font=\small]{$o_t$} (pi.south);
+  \draw[arr,dashed] (rew.south) |- ($(ref.south)+(0,-0.5)$) -| node[pos=0.25,below,font=\small]{$r_t$ (chỉ dùng khi huấn luyện PPO)} ($(pi.south)+(-1.3,0)$);
+\end{tikzpicture}
+\caption{Vòng lặp tác tử--môi trường. Chính sách xuất trực tiếp bốn lệnh động cơ; không có bộ trộn, vòng tư thế hay vòng tốc độ góc.}
+\label{fig:loop}
+\end{figure}
+
+\subsection{Không gian hành động}
+Hành động $a_t\in[-1,1]^4$ được ánh xạ quanh lệnh treo $u_h=mg/(4T_{\max})\approx0{,}409$:
+\begin{equation}
+  u_{t,i}=\clipop\big(u_h+\kappa\,a_{t,i},\,0,\,1\big),\qquad \kappa=0{,}6.
+  \label{eq:action}
+\end{equation}
+Việc đặt gốc hành động tại điểm treo khiến chính sách khởi tạo ($\mu_\theta\approx0$) đã gần cân bằng lực, rút ngắn đáng kể pha khám phá ban đầu; $\kappa=0{,}6$ vẫn phủ gần trọn dải $[0,1]$. Đây là cách tham số hóa ``điều khiển rotor trực tiếp'' tương tự~\cite{hwangbo2017quadrotor,molchanov2019sim2multireal}, khác với các công trình chỉ học vòng tư thế~\cite{koch2019attitude}.
+
+\subsection{Không gian quan sát}
+Bảng~\ref{tab:obs} liệt kê 28 thành phần. Các lựa chọn chính:
+\begin{itemize}
+  \item \textbf{Sai số hai độ phân giải.} Sai số thô $e^{\text{thô}}=e\min(1,2/\norm e)/2$ giữ hướng khi xa điểm đặt, còn sai số tinh $e^{\text{tinh}}=\clipop(e/0{,}3,-1,1)$ khuếch đại vùng centimét. Một kênh duy nhất sẽ hoặc bão hòa khi xa, hoặc có độ phân giải kém khi gần.
+  \item \textbf{Ma trận quay $R$ (9 phần tử)} thay cho góc Euler hay quaternion: liên tục, không suy biến (gimbal lock) và không có tính hai giá trị $\pm\vect q$, phù hợp với khởi tạo nghiêng lớn.
+  \item \textbf{Hành động trước $a_{t-1}$:} vì hàm thưởng phạt $\norm{a_t-a_{t-1}}^2$, việc đưa $a_{t-1}$ vào quan sát giữ cho bài toán là Markov đối với phần thưởng.
+  \item \textbf{Tích phân sai số có điều kiện} (chỉ có ở v2):
+  \begin{equation}
+    \vect\xi_{t+1}=\clipop\big(\vect\xi_t+\mathbf{1}[|e_t|<0{,}5]\odot e_t\,\Delta t,\,-1,\,1\big),
+    \label{eq:integral}
+  \end{equation}
+  đặt lại về $0$ khi điểm đặt thay đổi. Khi khối lượng hay gió chưa biết, trạng thái tức thời không đủ để suy ra nhiễu hằng (bài toán chỉ quan sát được một phần). Các công trình trước dùng mạng hồi quy LSTM để ngầm nhận dạng động lực học~\cite{peng2018dynrand}; ở đây $\vect\xi$ là một ``bộ nhớ'' tối thiểu, tương tự khâu I của PID, và chỉ tốn 3 chiều quan sát.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Không gian quan sát (28 chiều, đều được chuẩn hóa về khoảng $\approx[-1,1]$).}
+\label{tab:obs}
+\small
+\begin{tabular}{lcl}
+\toprule
+Thành phần & Số chiều & Chuẩn hóa \\
+\midrule
+Sai số vị trí thô $e^{\text{thô}}$ & 3 & giới hạn chuẩn $2$\,m, chia $2$ \\
+Sai số vị trí tinh $e^{\text{tinh}}$ & 3 & $\clipop(e/0{,}3)$ \\
+Vận tốc thế giới $\vect v$ & 3 & chia $2$\,m/s, cắt $\pm3$ \\
+Ma trận quay $R$ (thân $\to$ thế giới) & 9 & tự nhiên trong $[-1,1]$ \\
+Tốc độ góc thân $\vect\omega$ & 3 & chia $5$\,rad/s, cắt $\pm3$ \\
+Hành động trước $a_{t-1}$ & 4 & tự nhiên trong $[-1,1]$ \\
+Tích phân sai số $\vect\xi$ (v2) & 3 & cắt $\pm1$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Hàm thưởng}
+Phần thưởng mỗi bước $\Delta t=10$\,ms (với $d=\norm{p^\star-p}$, $\phi,\theta,\psi$ là các góc Euler ZYX):
+\begin{equation}
+\begin{aligned}
+  r_t ={}& \underbrace{w_a}_{\text{sống sót}}
+        -w_p\,d + w_b\,e^{-d/\sigma_b}
+        -w_v\norm{\vect v}
+        -w_\theta(\phi^2+\theta^2)
+        -w_\psi|\psi| \\
+       &-w_\omega\norm{\vect\omega}^2
+        -w_s\norm{a_t-a_{t-1}}^2
+        -w_u\norm{a_t}^2
+        -C\,\mathbf{1}[\text{lật}],
+\end{aligned}
+\label{eq:reward}
+\end{equation}
+với các trọng số trong Bảng~\ref{tab:reward}. Episode kết thúc (trạng thái hút) khi $|\phi|$ hoặc $|\theta|>80^\circ$, $d>4$\,m hoặc trạng thái không hữu hạn.
+
+\begin{table}[t]
+\centering
+\caption{Trọng số hàm thưởng~\eqref{eq:reward} (bản cuối v2) và vai trò.}
+\label{tab:reward}
+\small
+\begin{tabularx}{\linewidth}{llX}
+\toprule
+Ký hiệu & Giá trị & Vai trò \\
+\midrule
+$w_a$ & $3{,}0$ & thưởng sống sót, đảm bảo $r_t>0$ ở vùng làm việc (mục~\ref{sec:alive}) \\
+$w_p$ & $1{,}0$ & kéo về điểm đặt, tuyến tính theo khoảng cách (gradient không triệt tiêu khi xa) \\
+$w_b,\ \sigma_b$ & $0{,}5,\ 0{,}05$\,m & thưởng chính xác dạng mũ, gradient lớn ở vùng centimét \\
+$w_v$ & $0{,}1$ & giảm vọt lố \\
+$w_\theta$ & $1{,}0$ & phạt nghiêng (rad$^2$) \\
+$w_\psi$ & $1{,}0$ (v1: $0{,}2$) & giữ hướng mũi \\
+$w_\omega$ & $0{,}02$ & phạt quay nhanh \\
+$w_s$ & $0{,}5$ & độ mượt thời gian của 4 lệnh động cơ \\
+$w_u$ & $0{,}02$ & giữ lệnh gần điểm treo (tiết kiệm năng lượng) \\
+$C$ & $50$ & phạt lật/văng, kèm kết thúc episode \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Thưởng tuyến tính cộng thưởng mũ.} Số hạng $-w_pd$ có gradient hằng nên hiệu quả khi xa điểm đặt, nhưng không phân biệt rõ $5$\,mm với $2$\,cm; số hạng $w_be^{-d/\sigma_b}$ bổ sung độ dốc lớn trong bán kính vài centimét, nhắm trực tiếp vào tiêu chí sai số xác lập.
+
+\paragraph{Phạt độ mượt.} Chính sách DRL thường sinh tín hiệu dao động tần số cao, gây nóng động cơ và khó chuyển sang phần cứng~\cite{mysore2021caps,koch2019attitude}. Số hạng $w_s\norm{a_t-a_{t-1}}^2$ là dạng đơn giản của điều chuẩn trơn thời gian trong CAPS~\cite{mysore2021caps}, nhưng được đưa vào hàm thưởng thay vì hàm mất mát.
+
+\subsection{Thưởng sống sót và hiện tượng ``kết thúc sớm có lợi''}
+\label{sec:alive}
+Với trạng thái hút sau khi lật, giá trị của việc kết thúc ngay là $-C$, còn giá trị tiếp tục bay xấp xỉ $\bar r/(1-\gamma)=100\,\bar r$. Nếu phần thưởng trung bình mỗi bước $\bar r<-C(1-\gamma)=-0{,}5$ thì \emph{lật ngay là tối ưu}. Trong lần chạy thử đầu tiên ($w_a=1{,}5$, $C=20$), chính sách khởi tạo xa điểm đặt có $\bar r<0$ và độ dài episode trung bình giảm từ $124$ xuống $36$ bước: tác tử học cách rơi. Tăng $w_a$ lên $3{,}0$ để $r_t>0$ trên phần lớn vùng làm việc ($d\lesssim2$\,m, nghiêng vừa phải), tăng $C$ lên $50$ và giảm nhiễu khám phá ban đầu ($\log\sigma_0$ từ $-1$ xuống $-1{,}6$) đã loại bỏ hoàn toàn hiện tượng này. Lưu ý rằng thưởng sống sót \emph{không} phải là định hình dựa trên thế năng~\cite{ng1999shaping}, nên nó thay đổi chính sách tối ưu; ở đây sự thay đổi đó là có chủ đích, vì ``không lật'' là yêu cầu cứng.
+
+\subsection{Phân bố trạng thái đầu và ngẫu nhiên hóa miền}
+Mỗi episode dài $6$\,s ($600$ bước). Với xác suất $0{,}2$, drone bắt đầu trên mặt đất, động cơ tắt; còn lại khởi tạo trên không với lệch vị trí $\pm1{,}5$\,m, nghiêng $\pm30^\circ$, yaw $\pm60^\circ$, vận tốc $\pm1$\,m/s, tốc độ góc $\pm2$\,rad/s. Với xác suất $0{,}5$, điểm đặt nhảy $\pm1{,}5$\,m tại một thời điểm ngẫu nhiên giữa episode, nên chính sách học cả bám bước nhảy lẫn giữ vị trí. Để tăng độ bền và chuẩn bị cho chuyển giao sim-to-real~\cite{tobin2017dr,peng2018dynrand,molchanov2019sim2multireal}, mỗi episode lấy mẫu ngẫu nhiên khối lượng, hệ số lực đẩy từng động cơ và một lực gió không đổi (Bảng~\ref{tab:ablation}). Bộ điều khiển chỉ biết tham số danh định.
+
+% =====================================================================
+\section{Huấn luyện}
+\label{sec:training}
+
+\begin{algorithm}[t]
+\caption{PPO vector hóa với tự đánh giá định kỳ và chọn checkpoint}
+\label{alg:ppo}
+\begin{algorithmic}[1]
+\Require $N=64$ môi trường, $n=256$ bước/lượt, $K=10$ epoch, minibatch $B=4096$
+\State Khởi tạo $\theta,\phi$; $\log\sigma\gets-1{,}6$; $J^\star\gets\infty$
+\For{lượt $k=1,2,\dots$ cho đến $3\cdot10^7$ bước}
+  \State Chạy $\pi_\theta$ song song trên $N$ môi trường trong $n$ bước $\Rightarrow$ $Nn=16\,384$ chuyển trạng thái
+  \State Chuẩn hóa phần thưởng theo độ lệch chuẩn chạy của lợi nhuận (VecNormalize)
+  \State Tính $\hat A_t$ bằng GAE~\eqref{eq:gae}, bootstrap tại các episode bị cắt thời gian
+  \For{epoch $=1..K$, mỗi minibatch kích thước $B$}
+     \State Chuẩn hóa $\hat A$ trong minibatch; cập nhật $\theta,\phi$ bằng Adam theo $\mathcal{L}$, cắt chuẩn gradient $0{,}5$
+  \EndFor
+  \If{số bước vượt mốc đánh giá ($10^6$ bước)}
+     \State Đánh giá tất định $\mu_\theta$ trên 6 kịch bản; tính $J_\text{eval}$~\eqref{eq:score} và cờ đạt tiêu chí
+     \State Nếu (đạt, $J_\text{eval}$) tốt hơn (đạt$^\star$, $J^\star$) theo thứ tự từ điển: lưu checkpoint tốt nhất
+  \EndIf
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Siêu tham số và chi tiết triển khai}
+Bảng~\ref{tab:hyper} tóm tắt siêu tham số. Mạng actor và critic tách rời (không chia sẻ thân) với kích hoạt tanh; critic rộng hơn actor vì phải biểu diễn giá trị trên dải trạng thái rộng (từ mặt đất đến nghiêng $30^\circ$), còn actor nhỏ để suy luận nhanh trên vi điều khiển (khoảng $2{,}1\cdot10^4$ phép nhân--cộng mỗi bước). Phần thưởng được chuẩn hóa bằng độ lệch chuẩn chạy của lợi nhuận chiết khấu; quan sát \emph{không} được chuẩn hóa thống kê mà chuẩn hóa thủ công (Bảng~\ref{tab:obs}), nhờ vậy khi xuất sang MATLAB không cần mang theo thống kê chạy. Theo~\cite{engstrom2020implementation,andrychowicz2021matters}, các chi tiết như chuẩn hóa lợi thế, cắt gradient, giảm tốc độ học và khởi tạo $\log\sigma$ có ảnh hưởng mạnh; trong thử nghiệm của chúng tôi, $\log\sigma_0$ là yếu tố quyết định giai đoạn đầu (mục~\ref{sec:alive}).
+
+\begin{table}[t]
+\centering
+\caption{Siêu tham số PPO.}
+\label{tab:hyper}
+\small
+\begin{tabular}{ll@{\hspace{1.5em}}ll}
+\toprule
+Tham số & Giá trị & Tham số & Giá trị \\
+\midrule
+Môi trường song song $N$ & 64 & $\gamma$ / $\lambda$ (GAE) & $0{,}99$ / $0{,}95$ \\
+Bước mỗi lượt $n$ & 256 & Hệ số cắt $\epsilon$ & $0{,}2$ \\
+Minibatch $B$ & 4096 & Hệ số giá trị $c_v$ / entropy $c_e$ & $0{,}5$ / $0$ \\
+Epoch $K$ & 10 & Cắt chuẩn gradient & $0{,}5$ \\
+Tốc độ học (Adam~\cite{kingma2015adam}) & $3\cdot10^{-4}\to0$ tuyến tính & $\log\sigma$ khởi tạo & $-1{,}6$ \\
+Actor & $[128,128]$ tanh & Critic & $[256,256]$ tanh \\
+Tổng số bước & $3\cdot10^7$ & Thời gian (CPU i5-12500H) & $53$ phút \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Tổng $3\cdot10^7$ bước tương đương $83$ giờ bay mô phỏng, gồm $1831$ lượt thu thập và khoảng $7{,}3\cdot10^4$ bước gradient. Mô phỏng vector hóa đạt $\approx9{,}4\cdot10^3$ bước/s kể cả thời gian cập nhật mạng.
+
+\subsection{Tự đánh giá, tiêu chí đạt và chọn checkpoint}
+Sau mỗi $10^6$ bước, chính sách tất định được chạy trên 6 kịch bản (Bảng~\ref{tab:scen}). Một chính sách \emph{đạt} khi: không lật trong mọi lần chạy; sai số vị trí xác lập $<0{,}1$\,m; roll/pitch xác lập $<2^\circ$ (trừ kịch bản sai lệch mô hình, nơi gió đều buộc drone nghiêng cân bằng $\approx2{,}65^\circ$); yaw xác lập $<2^\circ$; và trung bình $|\Delta u|$ mỗi bước $<0{,}01$. Trong các checkpoint đạt, ta chọn checkpoint có điểm phạt nhỏ nhất
+\begin{equation}
+  J_\text{eval}=\sum_{\text{kịch bản}}\Big(100\,c+5\,e_\text{ss}+\text{RMSE}+0{,}1\,\theta_\text{ss}+0{,}2\,\psi_\text{ss}+30\,\overline{|\Delta u|}\Big),
+  \label{eq:score}
+\end{equation}
+với $c$ là tỉ lệ lật, $e_\text{ss}$ sai số xác lập (m), $\theta_\text{ss},\psi_\text{ss}$ là nghiêng và yaw xác lập (độ).
+
+\begin{table}[t]
+\centering
+\caption{Kịch bản đánh giá (không trùng phân bố huấn luyện ở các thông số nhiễu cụ thể).}
+\label{tab:scen}
+\small
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Kịch bản & Mô tả \\
+\midrule
+Cất cánh + treo & từ mặt đất lên $(0,0,1)$\,m, 10\,s \\
+Waypoints & $(0,0,1)\to(1,1,1{,}5)\to(-1,0{,}5,1)\to(0,0,1{,}2)$, đổi mỗi 5\,s, 20\,s \\
+Khôi phục nghiêng & tư thế đầu $(30^\circ,-25^\circ,20^\circ)$, $\vect\omega_0=(2,-1{,}5,1)$\,rad/s, 8\,s \\
+Gió giật & lực $(1;-0{,}6;0)$\,N trong $2$--$5$\,s, 10\,s \\
+Sai lệch mô hình & khối lượng thật $+10\,\%$, gió đều $(0{,}4;0{,}3;0)$\,N, 10\,s \\
+Khởi tạo ngẫu nhiên & 64 lần khôi phục nghiêng với nhiễu thêm $\pm0{,}8$\,m, $\pm15^\circ$, $\pm1$\,rad/s \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Kết quả}
+\label{sec:results}
+
+\subsection{Động học huấn luyện}
+Hình~\ref{fig:curves} cho thấy lợi nhuận episode tăng nhanh trong $3\cdot10^6$ bước đầu, tỉ lệ lật giảm từ $\approx0{,}4$ về $\approx0$ sau $2\cdot10^6$ bước và độ dài episode đạt tối đa ($600$ bước). Độ lệch chuẩn chính sách giảm từ $0{,}20$ xuống $0{,}063$, phản ánh quá trình khai thác dần. Phiên bản v1 đạt tiêu chí lần đầu ở $2\cdot10^6$ bước; v2, với bài toán khó hơn (ngẫu nhiên hóa mạnh hơn, tiêu chí yaw chặt hơn), đạt ở $5\cdot10^6$ bước.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{training_curves.png}
+  \caption{Đường cong huấn luyện của v1 và v2: lợi nhuận episode (chưa chuẩn hóa), tỉ lệ lật, sai số vị trí xác lập trung bình khi đánh giá (đường đứt: ngưỡng $0{,}1$\,m) và trung bình $|\Delta u|$ mỗi bước.}
+  \label{fig:curves}
+\end{figure}
+
+\paragraph{Tính không đơn điệu.} Lợi nhuận huấn luyện tăng gần đơn điệu, nhưng các chỉ số đánh giá thì không: ở v2, các checkpoint $13\cdot10^6$ và $22\cdot10^6$ bước \emph{trượt} tiêu chí vì $\overline{|\Delta u|}$ vọt lên $0{,}010$--$0{,}013$ (đỉnh ở Hình~\ref{fig:curves}, góc dưới phải), còn checkpoint $23\cdot10^6$ trượt vì yaw $2{,}38^\circ$. Nguyên nhân là lợi nhuận huấn luyện là trung bình trên phân bố khởi tạo rộng, trong khi tiêu chí kiểm tra chế độ xác lập trên vài kịch bản cụ thể; mức phạt $w_s=0{,}5$ chưa đủ để loại trừ hoàn toàn rung lắc tần số cao ở chế độ treo. Tổng cộng 23/31 lần đánh giá của v2 đạt. Điều này khẳng định vai trò của bước chọn checkpoint theo~\eqref{eq:score} thay vì lấy checkpoint cuối, phù hợp với khuyến nghị về đánh giá cẩn thận trong DRL~\cite{henderson2018matters}.
+
+\subsection{Nghiên cứu cắt bỏ: v1 và v2}
+Bảng~\ref{tab:ablation} so sánh hai phiên bản. Ở v1, chính sách không có bộ nhớ nên khi khối lượng thật lớn hơn $10\,\%$ và có gió đều, nó cân bằng lực ở một vị trí lệch $0{,}040$\,m, nghĩa là sai số tĩnh tỉ lệ với nhiễu như một bộ điều khiển P. Một checkpoint trung gian của v1 còn lệch yaw $4{,}6^\circ$ do $w_\psi=0{,}2$ quá nhỏ so với các số hạng khác. Phiên bản v2 (i) bổ sung tích phân~\eqref{eq:integral}, (ii) tăng $w_\psi$ lên $1{,}0$, và (iii) tăng ngẫu nhiên hóa miền. Kết quả: sai số khi sai lệch mô hình giảm còn $0{,}018$\,m ($-55\,\%$), và v2 được chọn làm bản cuối dù điểm $J_\text{eval}$ tổng của v1 tương đương, vì sai lệch mô hình là tình huống gần với bay thật nhất.
+
+\begin{table}[t]
+\centering
+\caption{Nghiên cứu cắt bỏ giữa hai lượt huấn luyện (cùng siêu tham số PPO, $3\cdot10^7$ bước).}
+\label{tab:ablation}
+\small
+\begin{tabular}{lcc}
+\toprule
+ & v1 & v2 (bản cuối) \\
+\midrule
+Tích phân sai số trong quan sát & không (25 chiều) & có (28 chiều) \\
+Trọng số yaw $w_\psi$ & $0{,}2$ & $1{,}0$ \\
+Ngẫu nhiên hóa khối lượng / lực đẩy / gió & $\pm5\,\%$ / $\pm3\,\%$ / $0{,}3$\,N & $\pm12\,\%$ / $\pm5\,\%$ / $0{,}6$\,N \\
+Lần đầu đạt tiêu chí & $2\cdot10^6$ bước & $5\cdot10^6$ bước \\
+Số lần đánh giá đạt & 30/31 & 23/31 \\
+Checkpoint chọn & --- & $19\cdot10^6$ bước \\
+Sai số xác lập, sai lệch mô hình [m] & $0{,}040$ & $\mathbf{0{,}018}$ \\
+Lợi nhuận huấn luyện cuối (thô) & $\approx1690$ & $\approx1630$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Lợi nhuận huấn luyện của v2 thấp hơn v1 không có nghĩa là v2 kém hơn: phân bố huấn luyện của v2 khó hơn (nhiễu lớn hơn), nên hai giá trị không so sánh trực tiếp được.
+
+\subsection{So sánh với PID cascade}
+Bộ điều khiển đối chứng là PID cascade bốn tầng (vị trí PID $\to$ góc đặt, giới hạn nghiêng $30^\circ$ $\to$ vòng góc P $\to$ vòng tốc độ góc PID $\to$ nghịch đảo bộ trộn), có chống bão hòa tích phân, với các độ lợi được tối ưu tự động bằng Nelder--Mead~\cite{nelder1965simplex} trên các kịch bản waypoint, khôi phục nghiêng và gió giật. Như vậy đây là một mốc so sánh mạnh, không phải PID chỉnh tay. Bảng~\ref{tab:compare} cho kết quả trên cùng mô phỏng.
+
+\begin{table}[t]
+\centering
+\caption{RL (PPO, v2) so với PID cascade. $e_\text{ss}$: sai số vị trí xác lập; $t_s$: thời gian xác lập về $<0{,}1$\,m; OS: vọt lố; $\theta_{\max}$: nghiêng lớn nhất; $\psi_\text{ss}$: yaw xác lập. In đậm: tốt hơn rõ rệt.}
+\label{tab:compare}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llcccccccc}
+\toprule
+Kịch bản & Bộ đk & Lật & $e_\text{ss}$ [m] & RMSE [m] & $t_s$ [s] & OS [m] & $\theta_{\max}$ [$^\circ$] & $\psi_\text{ss}$ [$^\circ$] & $\overline{|\Delta u|}$ \\
+\midrule
+\multirow{2}{*}{Cất cánh + treo}  & PID & 0 & 0,0000 & 0,206 & 1,04 & 0,092 & 0,0 & 0,00 & 0,0004 \\
+                                  & RL  & 0 & 0,0021 & \textbf{0,175} & \textbf{0,71} & \textbf{0,000} & 2,8 & 0,01 & 0,0015 \\
+\midrule
+\multirow{2}{*}{Waypoints}        & PID & 0 & 0,0021 & 0,489 & 1,58 & 0,036 & 36,7 & 0,01 & 0,0035 \\
+                                  & RL  & 0 & 0,0085 & 0,517 & \textbf{1,20} & \textbf{0,016} & \textbf{30,5} & 1,05 & \textbf{0,0027} \\
+\midrule
+\multirow{2}{*}{Khôi phục nghiêng}& PID & 0 & 0,0009 & 0,237 & 1,20 & 0,000 & 42,0 & 0,25 & 0,0021 \\
+                                  & RL  & 0 & 0,0042 & \textbf{0,206} & \textbf{1,01} & 0,004 & 44,0 & 0,80 & 0,0020 \\
+\midrule
+\multirow{2}{*}{Gió giật}         & PID & 0 & 0,0000 & 0,051 & 0 & 0 & 9,5 & 0,00 & 0,0001 \\
+                                  & RL  & 0 & 0,0058 & \textbf{0,041} & 0 & 0 & 10,9 & 0,56 & 0,0003 \\
+\midrule
+\multirow{2}{*}{Sai lệch mô hình} & PID & 0 & 0,0421 & 0,044 & 0 & 0 & 3,6 & 0,00 & 0,0001 \\
+                                  & RL  & 0 & \textbf{0,0181} & \textbf{0,021} & 0 & 0 & 4,7 & 0,23 & 0,0002 \\
+\midrule
+\multirow{2}{*}{\shortstack[l]{Khởi tạo ngẫu\\nhiên (64 lần)}} & PID & 0/64 & 0,0012 & 0,370 & 1,71 & 0,044 & 64,3 & 0,34 & 0,0024 \\
+                                  & RL  & 0/64 & 0,0079 & \textbf{0,322} & \textbf{1,18} & \textbf{0,019} & 61,1 & 0,71 & \textbf{0,0019} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Có thể rút ra các nhận xét sau:
+\begin{itemize}
+  \item \textbf{Hiệu năng động:} RL xác lập nhanh hơn $16$--$32\,\%$ ở mọi kịch bản có bước nhảy, vọt lố nhỏ hơn và RMSE thấp hơn ở 5/6 kịch bản. Do không bị ràng buộc bởi giới hạn nghiêng cứng và cấu trúc tách tầng, chính sách khai thác trực tiếp động lực học phi tuyến, đúng như nhận định trong~\cite{song2023reaching}.
+  \item \textbf{Độ bền:} khi mô hình sai lệch, sai số tĩnh của RL chỉ bằng $43\,\%$ của PID. Đây là hệ quả kết hợp của ngẫu nhiên hóa miền và bộ nhớ tích phân, vì khâu tích phân vị trí của PID được tối ưu cho mô hình danh định.
+  \item \textbf{Độ chính xác tĩnh:} PID tốt hơn vài milimét ($\le0{,}002$\,m so với $0{,}002$--$0{,}009$\,m) và giữ yaw tuyệt đối, trong khi RL lệch yaw $\approx1^\circ$ ở waypoints. Hàm thưởng tuyến tính và hàm mũ chỉ tạo gradient hữu hạn tại $d\to0$, và nhiễu xấp xỉ của mạng giới hạn độ chính xác ở mức milimét.
+  \item \textbf{Tín hiệu động cơ:} PID bão hòa $0\leftrightarrow1$ ở mỗi bước nhảy điểm đặt, còn RL có $\overline{|\Delta u|}$ thấp hơn ở các thao tác lớn. Ở chế độ treo tĩnh, PID lại ``êm'' hơn.
+\end{itemize}
+
+\begin{figure}[p]
+  \centering
+  \begin{subfigure}{\linewidth}
+    \centering
+    \includegraphics[width=0.93\linewidth]{waypoints.png}
+    \caption{Waypoints (20\,s).}
+    \label{fig:wp}
+  \end{subfigure}\\[4pt]
+  \begin{subfigure}{\linewidth}
+    \centering
+    \includegraphics[width=0.93\linewidth]{tilt_recovery.png}
+    \caption{Khôi phục từ tư thế nghiêng $(30^\circ,-25^\circ,20^\circ)$ và đang quay.}
+    \label{fig:tilt}
+  \end{subfigure}
+  \caption{Đáp ứng RL (cam) và PID (xanh) mô phỏng trong MATLAB: vị trí $x,y,z$, góc roll/pitch/yaw, bốn lệnh động cơ của mỗi bộ điều khiển và quỹ đạo 3D.}
+  \label{fig:responses}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.93\linewidth]{model_mismatch.png}
+  \caption{Sai lệch mô hình (+10\,\% khối lượng, gió đều). RL hội tụ về điểm đặt với sai số $0{,}018$\,m, PID lệch $0{,}042$\,m trong cùng khoảng thời gian.}
+  \label{fig:mismatch}
+\end{figure}
+
+\subsection{Triển khai và kiểm chứng chéo}
+Trọng số actor được xuất sang tệp \texttt{.mat} (lan truyền thuận MLP tanh viết bằng MATLAB thuần) và ONNX; mô hình động lực học và PID được sao chép sang MATLAB, và một mô hình Simulink bước cố định $0{,}01$\,s chạy song song hai vòng kín. Sai lệch quỹ đạo lớn nhất: PID MATLAB--Python $\sim10^{-16}$\,m; RL MATLAB--Python $\sim3\cdot10^{-8}$\,m (do float32); Simulink--script MATLAB bằng $0$; đầu ra ONNX/NumPy so với Stable-Baselines3 $<6\cdot10^{-7}$. Vì vậy các kết quả trong Bảng~\ref{tab:compare} không phụ thuộc nền tảng.
+
+% =====================================================================
+\section{Thảo luận}
+\label{sec:discussion}
+
+\paragraph{Dao động tư thế dư.} Sau mỗi bước nhảy điểm đặt, chính sách RL có dao động roll/pitch nhỏ $\pm1$--$3^\circ$, tần số $\approx1$\,Hz, tắt dần trong $\approx3$\,s (Hình~\ref{fig:wp}). Dao động này nằm trong tiêu chí nhưng cho thấy mức phạt $w_\omega$ và $w_\theta$ hiện tại chưa tạo đủ ``giảm chấn''. Các hướng khắc phục là tăng $w_\omega$, thêm điều chuẩn trơn không gian theo CAPS~\cite{mysore2021caps}, hoặc dùng phạt bình phương sai số yaw để tránh điểm không khả vi của $|\psi|$.
+
+\paragraph{Định hình phần thưởng.} Nhiều quyết định quan trọng nhất của dự án nằm ở phần thưởng và điều kiện kết thúc, không nằm ở thuật toán. Hiện tượng kết thúc sớm (mục~\ref{sec:alive}) và lỗi yaw ở v1 đều là ví dụ của việc tối ưu đúng một mục tiêu bị đặc tả sai. Một quy trình đánh giá tự động độc lập với hàm thưởng (tiêu chí đạt và~\eqref{eq:score}) là cần thiết để phát hiện các lỗi này.
+
+\paragraph{Hạn chế và khoảng cách sim-to-real.} Mô hình bỏ qua hiệu ứng mặt đất, cản bậc hai, động lực học pin, độ trễ và nhiễu cảm biến; trạng thái được giả định đo hoàn hảo. Các công trình chuyển giao thành công~\cite{hwangbo2017quadrotor,molchanov2019sim2multireal,kaufmann2023champion} đều mô hình hóa nhiễu cảm biến, trễ và ngẫu nhiên hóa hằng số thời gian động cơ, và đó là bước tiếp theo cần thiết. Ngoài ra, chính sách chỉ giữ yaw $=0$; để bám yaw tùy ý cần đưa yaw đặt vào quan sát. Cuối cùng, kết quả dựa trên một hạt giống ngẫu nhiên cho mỗi phiên bản; đánh giá thống kê trên nhiều hạt giống~\cite{henderson2018matters} sẽ củng cố kết luận cắt bỏ.
+
+% =====================================================================
+\section{Kết luận}
+\label{sec:conclusion}
+Chúng tôi đã huấn luyện thành công bằng PPO một chính sách điều khiển trực tiếp bốn động cơ quadcopter, thay thế hoàn toàn PID cascade. Các yếu tố quyết định gồm: hành động quanh điểm treo; quan sát dùng ma trận quay, sai số hai độ phân giải, hành động trước và tích phân sai số; hàm thưởng có số hạng sống sót được chọn theo chân trời hiệu dụng, phạt độ mượt và phạt lật; ngẫu nhiên hóa động lực học; và chọn checkpoint bằng một tiêu chí đánh giá độc lập. Chính sách cuối không lật trên mọi kịch bản, xác lập nhanh hơn PID tối ưu $16$--$32\,\%$ và bền hơn rõ rệt khi mô hình sai lệch, đổi lại độ chính xác tĩnh kém PID vài milimét. Hướng tiếp theo là bổ sung mô hình cảm biến và trễ, điều chuẩn trơn kiểu CAPS và thử nghiệm trên phần cứng.
+
+% =====================================================================
+\appendix
+\section{Tái lập kết quả}
+\label{app:repro}
+Toàn bộ mã nguồn, cấu hình và checkpoint nằm trong thư mục dự án. Đánh giá lại (Python, MATLAB, Simulink) chỉ bằng một lệnh, khoảng 3 phút:
+\begin{verbatim}
+powershell -ExecutionPolicy Bypass -File run_all.ps1
+\end{verbatim}
+Thêm \texttt{-Retrain} để tối ưu lại PID và huấn luyện lại PPO (khoảng 1 giờ trên CPU). Các tệp liên quan đến RL: \texttt{python/quadrl/env.py} (MDP, quan sát, hàm thưởng), \texttt{python/train.py} (PPO và tự đánh giá), \texttt{python/quadrl/evaluation.py} (tiêu chí và điểm~\eqref{eq:score}), \texttt{config/rl\_config.json} (trọng số bản cuối), \texttt{models/v1}, \texttt{models/v2} (lịch sử đánh giá).
+
+\bibliographystyle{unsrtnat}
+\bibliography{refs}
+
+\end{document}

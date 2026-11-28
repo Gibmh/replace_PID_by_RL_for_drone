@@ -1,0 +1,18 @@
+{
+  "_comment": "Thong so quadcopter X co nho/trung binh (~450 mm, 1.0 kg). Tu chon theo tai lieu chuan (F450-class). He truc: the gioi ENU (z huong len), than FLU (x truoc, y trai, z len). Thu tu motor kieu PX4: M1 truoc-phai (CCW), M2 sau-trai (CCW), M3 truoc-trai (CW), M4 sau-phai (CW).",
+  "mass": 1.0,
+  "gravity": 9.81,
+  "arm_length": 0.225,
+  "inertia": [0.0082, 0.0082, 0.0149],
+  "thrust_coeff_kf": 1.2e-5,
+  "torque_to_thrust_ratio": 0.016,
+  "max_thrust_per_motor": 6.0,
+  "motor_time_constant": 0.02,
+  "linear_drag": [0.10, 0.10, 0.15],
+  "motor_positions_xy": [[1, -1], [-1, 1], [1, 1], [-1, -1]],
+  "motor_spin_dir": [-1, -1, 1, 1],
+  "_spin_comment": "motor_spin_dir = dau cua momen phan luc quanh truc z than (CCW -> -1, CW -> +1). Vi tri motor nhan voi arm_length/sqrt(2).",
+  "control_dt": 0.01,
+  "physics_dt": 0.005,
+  "derived_note": "omega_max = sqrt(max_thrust/kf) ~ 707 rad/s ~ 6750 RPM; lenh motor u in [0,1] -> luc day dat T_cmd = u*max_thrust (tuong duong omega = sqrt(u)*omega_max); hover u ~ 0.409; ty le luc day/trong luong ~ 2.45"
+}

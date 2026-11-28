@@ -1,0 +1,7 @@
+{
+  "use_integral": true,
+  "mass_rand": 0.12,
+  "thrust_rand": 0.05,
+  "wind_force": 0.6,
+  "w_yaw": 1.0
+}
